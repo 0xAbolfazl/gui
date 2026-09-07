@@ -5,12 +5,19 @@ Maps every model function core exposes:
     GET  /api/ollama/models             list_models
     GET  /api/ollama/models/running     list_running_models
     GET  /api/ollama/models/info        show_model_info
-    POST /api/ollama/models/add         add_model
+    POST /api/ollama/models/add         add_model, run as a background import
+    GET  /api/ollama/models/add/status  poll the running or finished import
+    POST /api/ollama/models/add/cancel  ask the running import to stop
     POST /api/ollama/models/remove      remove_model
     POST /api/ollama/models/run         run_model
     POST /api/ollama/models/stop        stop_model
     POST /api/ollama/models/load        load_model
     POST /api/ollama/models/configure   configure_model
+
+The add route keeps its blocking contract — the form awaits the final answer —
+but the import underneath runs on a background job (see
+``services.model_import``), so the status and cancel endpoints above can
+observe and stop an import while it works, including after a page reload.
 """
 
 from flask import Blueprint, request
@@ -19,6 +26,7 @@ from MSHCore.ollama import model as ollama_model
 
 from ..parsing import parse_cli_table, parse_model_info
 from ..responses import body, call_core, describe_error, fail, ok
+from ..services import model_import
 
 blueprint = Blueprint("models", __name__, url_prefix="/api/ollama/models")
 
@@ -61,7 +69,14 @@ def api_model_info():
 
 @blueprint.route("/add", methods=["POST"])
 def api_model_add():
-    """Register a local model file with Ollama."""
+    """Register a local model file with Ollama as a tracked background import.
+
+    The import itself runs on a background job (services.model_import), so it
+    stays visible and cancellable through the add/status and add/cancel
+    endpoints no matter what the browser does. The route still awaits the
+    job's final answer before responding, because the add form reads one
+    blocking response — the same envelopes a direct core call would answer.
+    """
     payload = body()
     name = (payload.get("model_name") or "").strip()
     path = (payload.get("model_path") or "").strip()
@@ -69,7 +84,44 @@ def api_model_add():
     if not name or not path:
         return fail("Both a model name and a model file path are required", 400)
 
-    return call_core(ollama_model.add_model, name, path)
+    try:
+        model_import.start(model_name=name, model_path=path)
+    except RuntimeError as error:
+        # 409: the request is well-formed, an import is just already running.
+        return fail(str(error), 409)
+
+    job = model_import.wait()
+
+    if job is None:
+        return fail("The import job was lost before it could finish", 500)
+
+    if job["status"] == "done":
+        return ok(job["result"])
+
+    if job["status"] == "cancelled":
+        return fail("The import was cancelled", 409)
+
+    return fail(job["error"] or "The import failed", job["error_status"] or 500)
+
+
+@blueprint.route("/add/status")
+def api_model_add_status():
+    """Return the current import job, or null when none has run."""
+    return ok(model_import.status())
+
+
+@blueprint.route("/add/cancel", methods=["POST"])
+def api_model_add_cancel():
+    """Ask the running import to stop.
+
+    MSHCore kills the 'ollama create' process, so Ollama discards the partial
+    import and nothing registers under the model's name; the job then settles
+    into the cancelled status the status endpoint reports.
+    """
+    if not model_import.cancel():
+        return fail("No model import is running", 409)
+
+    return ok(None)
 
 
 @blueprint.route("/remove", methods=["POST"])
