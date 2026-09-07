@@ -1,13 +1,15 @@
-"""API routes for the Benchmark tab, backed by ``MSHCore.benchmark.ollama_runner``.
+"""API routes for the Benchmark tab, backed by ``MSHCore.benchmarks``.
 
-``compare_tests`` is the only core function this tab drives. It blocks for as
-long as every configuration takes to answer every prompt, so it runs in a
-background job and the browser polls:
+The single-model Benchmark Modes (``single`` and ``configs``) are the only
+core functions this tab drives; the multi-model kinds live on the
+models-compare blueprint. They block for as long as every configuration takes
+to answer every prompt, so they run in a background job and the browser polls:
 
     GET  /api/benchmark/schema     option table the manual form is built from
     POST /api/benchmark/parse      validate a pasted or uploaded config file
-    POST /api/benchmark/run        start compare_tests in the background
+    POST /api/benchmark/run        start the benchmark in the background
     GET  /api/benchmark/status     poll the running or finished job
+    POST /api/benchmark/cancel     ask the running comparison to stop
     POST /api/benchmark/clear      discard a finished job
     POST /api/benchmark/export     download a run as a reusable config file
     POST /api/benchmark/apply      create a model copy with the winner's options

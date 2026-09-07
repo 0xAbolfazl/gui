@@ -1,16 +1,21 @@
-"""Background execution of multi-configuration Ollama comparisons.
+"""Background execution of the single-model Benchmark Modes.
 
-``MSHCore.benchmark.ollama_runner.compare_tests`` runs every configuration against
-every prompt in a single blocking call that can take minutes, so it is driven from a
-worker thread and the browser polls for the outcome instead of holding a request
-open.
+The WebApp's Benchmark tab derives its test kind from the inputs; with one
+model ticked, that kind is either the plain speed test (``single``, no or one
+configuration) or the configuration comparison (``configs``, several). Both
+run through ``MSHCore.benchmarks.ollama.benchmark_configs``, which covers the
+single case too — an empty configuration list means the model's own defaults,
+which the server synthesizes into a "defaults" entry before starting this
+job. It blocks for as long as every configuration takes to answer every
+prompt, so it is driven from a worker thread and the browser polls for the
+outcome instead of holding a request open.
 
 Only one comparison is kept at a time. Two running at once would contend for the
 same GPU and make every timing in both meaningless, so a second request is
 refused rather than queued.
 
 A comparison that finishes successfully is saved into the toolkit's benchmark
-history (see ``MSHCore.benchmark.history``), so reloads and restarts do not
+history (see ``MSHCore.benchmarks.history``), so reloads and restarts do not
 erase what a run measured. Saving is best-effort: a history failure is logged
 and dropped, since the live result is what the page is showing anyway.
 """
@@ -20,9 +25,9 @@ import threading
 import time
 import uuid
 
-from MSHCore.benchmark import history as benchmark_history
+from MSHCore.benchmarks.ollama import benchmark_configs as benchmark_mode
+from MSHCore.benchmarks import history as benchmark_history
 from MSHCore.cancellation import CancellationToken, OperationCancelled
-from MSHCore.benchmark import ollama_runner
 from MSHCore.logging import write_log
 
 _lock = threading.Lock()
@@ -106,14 +111,10 @@ def _work(job: dict) -> None:
         job: Internal job record to fill in.
     """
     try:
-        core_result = ollama_runner.run_benchmark(
-            experiments=[
-                {
-                    "model": job["model"],
-                    "configurations": job["configurations"],
-                }
-            ],
-            shared_prompts=job["prompts"],
+        core_result = benchmark_mode(
+            model=job["model"],
+            configurations=job["configurations"],
+            prompts=job["prompts"],
             include_output=job["include_output"],
             cancellation=job["token"],
             repetitions=job["repetitions"],

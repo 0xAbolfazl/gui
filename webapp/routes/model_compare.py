@@ -1,14 +1,12 @@
 """API routes for cross-model comparisons, backed by the model-compare service.
 
-    POST   /api/models-compare/run      start compare_models in the background
+    POST   /api/models-compare/run      start the multi-model benchmark in the background
     GET    /api/models-compare/status   poll the running or finished job
     POST   /api/models-compare/cancel   ask the running comparison to stop
     POST   /api/models-compare/clear    discard a finished job
 """
 
 from flask import Blueprint
-
-from MSHCore.benchmark import ollama_runner
 
 from ..parsing import (
     ConfigError,

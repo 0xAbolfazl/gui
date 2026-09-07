@@ -1,16 +1,21 @@
-"""Background execution of cross-model comparisons.
+"""Background execution of the multi-model Benchmark Modes.
 
-``MSHCore.benchmark.ollama_runner.compare_models`` benchmarks several models
-over the same prompts and one shared configuration, unloading each model
-before the next loads so their timings never share a GPU. Like the
-configuration comparison, it runs on a worker thread and the browser polls.
+The WebApp's Benchmark tab derives its test kind from the inputs; with
+several models ticked, that kind is either the model comparison (``models``,
+no or one configuration — every model under one shared configuration) or the
+tournament (``models`` paired with several configurations — each model racing
+the configuration assigned to it). Both run through
+``MSHCore.benchmarks.ollama.benchmark_tournament``, which covers the plain model
+comparison too: a model the pairing does not name falls back to the shared
+configuration, exactly what the ``models`` mode asks for. Like the
+single-model service, it runs on a worker thread and the browser polls.
 
-The two comparison kinds share one GPU, so they share the busy gate too: a
-model comparison and a configuration comparison refuse to run at the same
-time, whichever started first. Their jobs are kept apart — a model
-comparison's result is rendered by the same results page, keyed by whether
-the job is cross-model — and a finished model comparison is saved into the
-benchmark history like any other run.
+The two services share one GPU, so they share the busy gate too: a
+multi-model run and a single-model run refuse to run at the same time,
+whichever started first. Their jobs are kept apart — a multi-model run's
+result is rendered by the same results page, keyed by whether the job is
+cross-model — and a finished run is saved into the benchmark history like any
+other.
 """
 
 from datetime import datetime
@@ -18,8 +23,8 @@ import threading
 import time
 import uuid
 
-from MSHCore.benchmark import history as benchmark_history
-from MSHCore.benchmark import ollama_runner
+from MSHCore.benchmarks.ollama import benchmark_tournament as benchmark_mode
+from MSHCore.benchmarks import history as benchmark_history
 from MSHCore.cancellation import CancellationToken, OperationCancelled
 from MSHCore.logging import write_log
 
@@ -115,20 +120,14 @@ def _work(job: dict) -> None:
         job: Internal job record to fill in.
     """
     try:
-        # One experiment per model: the configuration it races under is its
-        # own when the pairing assigned one, the shared one otherwise.
-        experiments = [
-            {
-                "model": model,
-                "configurations": [entry for entry in job["configurations"] if entry["name"] == model]
-                or [{"name": model, "options": dict(job["config"])}],
-            }
-            for model in job["models"]
-        ]
-
-        core_result = ollama_runner.run_benchmark(
-            experiments=experiments,
-            shared_prompts=job["prompts"],
+        # One call for both multi-model kinds: the tournament's per-model
+        # pairing drives it, and in the plain model comparison the pairing is
+        # empty, so every model falls back to the shared configuration.
+        core_result = benchmark_mode(
+            models=job["models"],
+            prompts=job["prompts"],
+            model_configs=job["model_configs"],
+            config=job["config"],
             include_output=job["include_output"],
             cancellation=job["token"],
             repetitions=job["repetitions"],

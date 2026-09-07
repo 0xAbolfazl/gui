@@ -1,4 +1,4 @@
-"""API routes for the benchmark history, backed by ``MSHCore.benchmark.history``.
+"""API routes for the benchmark history, backed by ``MSHCore.benchmarks.history``.
 
 Finished comparisons are saved into the toolkit's history automatically (see
 the benchmark service); this blueprint only serves the store back out:
@@ -10,7 +10,7 @@ the benchmark service); this blueprint only serves the store back out:
 
 from flask import Blueprint
 
-from MSHCore.benchmark import history as benchmark_history
+from MSHCore.benchmarks import history as benchmark_history
 
 from ..responses import fail, ok
 
