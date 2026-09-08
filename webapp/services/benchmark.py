@@ -121,9 +121,9 @@ def _work(job: dict) -> None:
             on_progress=lambda step: _record_progress(job, step),
         )
 
-        # The single-model run keeps the shape the results page, the apply form
-        # and the history store have always read: the model named at the top,
-        # its flat significance assessment in place of the two-way one.
+        # The single-model run keeps the flat shape the results page, the
+        # apply form and the history store read: the model named at the top,
+        # its own significance verdict in place of the two-way one.
         result = {
             **core_result,
             "model": job["model"],

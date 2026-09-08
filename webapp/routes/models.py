@@ -179,7 +179,7 @@ def api_model_load():
     except Exception as error:
         return fail(describe_error(error))
 
-    # core returns None when the model was already resident in memory.
+    # A None return from load_model means the model was already resident.
     if result is None:
         return ok(None, already_loaded=True)
 

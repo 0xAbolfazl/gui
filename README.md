@@ -28,7 +28,7 @@ interchangeably on the same machine.
 
 ## What the dashboard does
 
-One page, four tabs down the side, in the order you tend to need them. The interface is available in English and Persian,
+One page, five tabs down the side, in the order you tend to need them. The interface is available in English and Persian,
 with full right-to-left layout.
 
 ### System
@@ -89,16 +89,26 @@ them.
 the browser does not lose a run in progress. Only one comparison runs at a time, because two would contend for the same
 GPU and make every timing in both meaningless.
 
-The result leads with the verdict: which configuration generated fastest, and by how much over the runner-up. Then three
-bar blocks — output speed, prompt speed and response time — each scaled against the best value in its own block, a
-summary table with the winning value in each column highlighted, and a collapsible detail per configuration with
-per-prompt timings and, if you asked to keep it, the generated text itself.
+The result leads with the verdict: which configuration generated fastest, and whether the gap over the runner-up is
+bigger than the run-to-run noise — with a single comparison, the gap alone is reported as unmeasured rather than
+pretending to a verdict. Then three bar blocks — output speed, prompt speed and response time — each scaled against the
+best value in its own block, a summary table with the winning value in each column highlighted, and a collapsible detail
+per configuration with per-prompt timings and, if you asked to keep it, the generated text itself.
 
 ![Benchmark results](docs/screenshots/benchmark-results.png)
 
 A prompt that failed is reported rather than hidden: the row says how many failed and the detail carries the error text
 straight from Ollama, which is usually what you need — an out-of-memory on startup, a CUDA initialisation failure, and so
 on.
+
+Every finished comparison is saved into a **History** section on the same tab, listing each run with its model,
+configurations, winner and noise verdict, ready to re-read in full or delete.
+
+## Logs
+
+The toolkit's execution log, read back through its own log reader: every operation it ran, with level, component and
+details. Filter by any of the three, and act on the file itself — open it in the operating system's viewer, download it,
+or reset it after confirming.
 
 ## Requirements
 

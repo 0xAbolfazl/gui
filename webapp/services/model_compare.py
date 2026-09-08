@@ -134,8 +134,8 @@ def _work(job: dict) -> None:
             on_progress=lambda step: _record_progress(job, step),
         )
 
-        # The cross-model verdict is the comparison's across-models half; the
-        # renderer reads the same flat shape it always has.
+        # The cross-model verdict is the comparison's across-models half,
+        # flattened into the shape the results page renders.
         result = {
             **core_result,
             "significance": (core_result.get("significance") or {}).get(
