@@ -7,7 +7,7 @@ English · [فارسی](README.fa.md)
 WebApp is the graphical front end of ModelSetupHub. It runs on your own computer, in your own browser, and puts the whole
 toolkit on one page: inspect your hardware, control the Ollama service, manage your local models, and compare generation
 settings against each other to see which is actually faster. Nothing is decided for you — you pick the model, the
-parameters and the order of operations.
+parameters and the order of operations. It runs on Windows and Linux alike.
 
 ![System tab](docs/screenshots/system.png)
 
@@ -37,12 +37,19 @@ A full hardware scan: processor, memory modules, graphics cards with their VRAM,
 system details. Start here — the VRAM figure is what decides which models you can actually load. A scan takes a few
 seconds, so the result is kept and reused; press **Rescan** when you want a fresh one.
 
+The scan reads each machine in its own terms: PowerShell and WMI on Windows, `os-release`, `/proc/cpuinfo`, `lscpu` and
+`dmidecode` on Linux. Memory-module details come from the SMBIOS tables, which `dmidecode` needs root to read; without
+that the rest of the profile is still reported. GPU detection uses `nvidia-smi` on both platforms, so AMD and Intel GPUs
+are not reported.
+
 ### Ollama
 
 ![Ollama tab](docs/screenshots/ollama.png)
 
-Installation state and the local server process in one place: start it, stop it, read its version, and install Ollama
-from an installer sitting on the machine.
+Installation state and the local server process in one place: start it, stop it, read its version, and install Ollama.
+The installation block matches the platform the dashboard is running on. On Windows it takes the path to a downloaded
+`OllamaSetup.exe` and runs it. On Linux there is no installer file to run, so it shows the official install command —
+`curl -fsSL https://ollama.com/install.sh | sh` — with a copy button, to be run in a terminal on that machine.
 
 One behaviour worth knowing: on Windows the Ollama desktop app supervises the server and restarts it immediately after a
 stop. When that happens the page says so plainly rather than claiming a stop that did not stick — quit Ollama from the
@@ -113,7 +120,7 @@ or reset it after confirming.
 ## Requirements
 
 - Python 3.10 or newer
-- Windows for the full hardware scan, which relies on PowerShell and WMI
+- Windows or Linux
 - Git, to fetch the `core` submodule
 
 Dependencies are pinned in `requirements.txt`. The toolkit itself comes from the `core` submodule and brings its own.
@@ -135,8 +142,8 @@ git submodule update --init --recursive
 ```bash
 # 2. a virtual environment is recommended
 python -m venv .venv
-.venv\Scripts\activate            # PowerShell / cmd
-# source .venv/Scripts/activate   # Git Bash on Windows
+source .venv/bin/activate         # Linux
+# .venv\Scripts\activate          # PowerShell / cmd on Windows
 ```
 
 ```bash

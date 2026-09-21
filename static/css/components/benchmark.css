@@ -308,9 +308,14 @@
    the shared .is-hidden rule imported before this file. */
 .bench-drawer.is-hidden,
 .bench-import-preview.is-hidden,
-.bench-progress.is-hidden {
+.bench-progress.is-hidden,
+.bench-pairing.is-hidden {
   display: none;
 }
+
+/* The history section shows its load error with an inline display:block, which
+   would outrank the shared .is-hidden rule. */
+.bench-history-body .alert.is-hidden { display: none !important; }
 
 .bench-drawer-head {
   display: flex;

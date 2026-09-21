@@ -5,6 +5,8 @@ resulting status so the browser renders observed state rather than an assumed
 outcome.
 """
 
+import os
+
 from flask import Blueprint
 
 from MSHCore.ollama import runtime as ollama_runtime
@@ -13,12 +15,46 @@ from ..responses import body, describe_error, fail, ok, read_timeout
 
 blueprint = Blueprint("runtime", __name__, url_prefix="/api/ollama")
 
+# The official installer is a shell script that writes into /usr/local, so it is
+# run with sudo from a terminal. Windows has no equivalent one-liner: its
+# installer is a desktop application, which the install route runs from a
+# downloaded file.
+LINUX_INSTALL_COMMAND = "curl -fsSL https://ollama.com/install.sh | sh"
+
+
+def _platform() -> str:
+    """Return the platform key the installer flows are chosen by.
+
+    Returns:
+        str: ``windows`` for ``nt``, otherwise ``linux``.
+    """
+    return "windows" if os.name == "nt" else "linux"
+
+
+def _installation(status: dict | None = None) -> dict:
+    """Describe how Ollama is installed on this platform.
+
+    Args:
+        status: Core status dict to extend. A fresh one is read when omitted.
+
+    Returns:
+        dict: The status dict with 'platform' and, off Windows,
+        'install_command' added.
+    """
+    status = ollama_runtime.get_status() if status is None else status
+    status["platform"] = _platform()
+
+    if status["platform"] == "linux":
+        status["install_command"] = LINUX_INSTALL_COMMAND
+
+    return status
+
 
 @blueprint.route("/status")
 def api_ollama_status():
     """Return whether Ollama is installed, running, and at which version."""
     try:
-        return ok(ollama_runtime.get_status())
+        return ok(_installation())
     except Exception as error:
         return fail(describe_error(error))
 
@@ -38,7 +74,7 @@ def api_ollama_start():
     except Exception as error:
         return fail(describe_error(error))
 
-    return ok(ollama_runtime.get_status())
+    return ok(_installation())
 
 
 @blueprint.route("/stop", methods=["POST"])
@@ -56,7 +92,7 @@ def api_ollama_stop():
     except Exception as error:
         return fail(describe_error(error))
 
-    status = ollama_runtime.get_status()
+    status = _installation()
 
     # core stops the server process, but the Ollama desktop/tray app supervises
     # it and starts a fresh one immediately. Report that instead of claiming a
@@ -66,7 +102,20 @@ def api_ollama_stop():
 
 @blueprint.route("/install", methods=["POST"])
 def api_ollama_install():
-    """Run an Ollama installer already present on this machine."""
+    """Run an Ollama installer already present on this machine.
+
+    Only Windows takes an installer file: Ollama's Linux install is a sudo
+    command the user runs in a terminal, and Linux has no Ollama desktop app to
+    prepare one.
+    """
+    if _platform() != "windows":
+        return fail(
+            "Ollama is installed on Linux with "
+            f"'{LINUX_INSTALL_COMMAND}' from a terminal, so there is no "
+            "installer to run here.",
+            400,
+        )
+
     installer = (body().get("installer_path") or "").strip()
 
     if not installer:
@@ -79,4 +128,4 @@ def api_ollama_install():
     except Exception as error:
         return fail(describe_error(error))
 
-    return ok(ollama_runtime.get_status())
+    return ok(_installation())

@@ -11,7 +11,8 @@
   margin-bottom: 16px;
 }
 
-.is-hidden { display: none; }
+/* Two classes so it outranks the component rules that set a display value. */
+.is-hidden.is-hidden { display: none; }
 
 /* ---------- Toasts ---------- */
 

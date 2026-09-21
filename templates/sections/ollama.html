@@ -46,7 +46,7 @@
     <h2 class="subsection-title" data-i18n="ollama.installation">Installation</h2>
     <p class="hint">install</p>
 
-    <form class="panel-form" id="form-install" novalidate>
+    <div class="panel-form" id="form-install">
       <h3 class="form-title" data-i18n="ollama.installFormTitle">Run an Ollama installer</h3>
 
       <label class="field">
@@ -61,6 +61,18 @@
       <div class="form-foot">
         <button type="submit" class="btn btn-primary" data-i18n="ollama.runInstaller">Run installer</button>
       </div>
-    </form>
+    </div>
+
+    <div class="panel-note is-hidden" id="install-command">
+      <h3 class="form-title" data-i18n="ollama.installCommandTitle">Install Ollama on Linux</h3>
+      <span class="field-hint" data-i18n="ollama.installCommandHint">
+        Run this in a terminal on this machine. It installs Ollama system-wide,
+        so it asks for your password.
+      </span>
+      <div class="command-row">
+        <code class="command-line is-ltr" dir="ltr" id="install-command-text"></code>
+        <button type="button" class="btn" id="btn-copy-install-command" data-i18n="btn.copy">Copy</button>
+      </div>
+    </div>
   </div>
 </section>

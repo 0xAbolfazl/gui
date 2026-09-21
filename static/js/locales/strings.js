@@ -96,6 +96,7 @@ export const STRINGS = {
   "btn.duplicate": { en: "Duplicate", fa: "تکثیر" },
   "btn.run": { en: "Run", fa: "اجرا" },
   "btn.create": { en: "Create", fa: "ساختن" },
+  "btn.copy": { en: "Copy", fa: "کپی" },
 
   "value.yes": { en: "yes", fa: "بله" },
   "value.no": { en: "no", fa: "خیر" },
@@ -275,6 +276,28 @@ export const STRINGS = {
       "مسیر کامل نصب‌کننده‌ای که از قبل روی این دستگاه دانلود شده است. نصب‌کننده " +
       "با پنجره خودش اجرا می‌شود، ممکن است دسترسی مدیر بخواهد و لازم باشد مراحلش " +
       "را بیرون از این صفحه کامل کنید.",
+  },
+  "ollama.installCommandTitle": {
+    en: "Install Ollama on Linux",
+    fa: "نصب Ollama روی لینوکس",
+  },
+  "ollama.installCommandHint": {
+    en:
+      "Run this in a terminal on this machine. It installs Ollama system-wide, " +
+      "so it asks for your password.",
+    fa:
+      "این فرمان را در ترمینال همین دستگاه اجرا کنید. Ollama را در کل سیستم نصب " +
+      "می‌کند، پس رمز عبور شما را می‌پرسد.",
+  },
+  "ollama.commandCopied": { en: "Command copied", fa: "فرمان کپی شد" },
+  "ollama.commandCopiedBody": {
+    en: "Paste it into a terminal to install Ollama.",
+    fa: "برای نصب Ollama آن را در ترمینال بچسبانید.",
+  },
+  "ollama.commandCopyFailed": { en: "Cannot copy", fa: "کپی نشد" },
+  "ollama.commandCopyFailedBody": {
+    en: "The command is selected — copy it manually.",
+    fa: "فرمان انتخاب شد — خودتان آن را کپی کنید.",
   },
   "ollama.runInstaller": { en: "Run installer", fa: "اجرای نصب‌کننده" },
   "ollama.installing": { en: "Running installer", fa: "اجرای نصب‌کننده" },

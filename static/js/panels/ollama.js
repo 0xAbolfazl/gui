@@ -23,6 +23,28 @@ const startBtn = document.getElementById("btn-start-ollama");
 const stopBtn = document.getElementById("btn-stop-ollama");
 const serverStateEl = document.getElementById("server-state");
 const serverNoteEl = document.getElementById("server-note");
+const installFormEl = document.getElementById("form-install");
+const installCommandEl = document.getElementById("install-command");
+const installCommandTextEl = document.getElementById("install-command-text");
+const copyInstallCommandBtn = document.getElementById("btn-copy-install-command");
+
+/**
+ * Show the installation block this platform installs through.
+ *
+ * Windows runs a downloaded installer file, so it gets the path form. Linux has
+ * no installer file — the official install is a sudo command run in a terminal
+ * — so it gets that command instead.
+ *
+ * @param {string} platform "windows" or "linux".
+ * @param {string} [command] The Linux install command, when there is one.
+ */
+function renderInstallation(platform, command) {
+  const isWindows = platform === "windows";
+
+  installFormEl.classList.toggle("is-hidden", !isWindows);
+  installCommandEl.classList.toggle("is-hidden", isWindows);
+  installCommandTextEl.textContent = command || "";
+}
 
 /**
  * Paint the status cards, spec table and process control bar.
@@ -55,6 +77,10 @@ function renderStatus(data) {
     [t("ollama.specServerRunning"), t(data.running ? "value.yes" : "value.no")],
     [t("ollama.specVersion"), data.version],
   ]);
+
+  if (data.platform) {
+    renderInstallation(data.platform, data.install_command);
+  }
 
   if (!data.installed) {
     serverStateEl.className = "control-title is-bad";
@@ -171,7 +197,7 @@ function bindStop() {
 }
 
 function bindInstallForm() {
-  document.getElementById("form-install").addEventListener("submit", async (event) => {
+  installFormEl.addEventListener("submit", async (event) => {
     event.preventDefault();
     const form = event.currentTarget;
     const path = form.installer_path.value.trim();
@@ -204,10 +230,36 @@ function bindInstallForm() {
   });
 }
 
+/** Copy the install command, selecting it when the clipboard is unavailable. */
+function bindCopyInstallCommand() {
+  copyInstallCommandBtn.addEventListener("click", async () => {
+    const command = installCommandTextEl.textContent.trim();
+
+    if (!command) {
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(command);
+      toast("success", t("ollama.commandCopied"), t("ollama.commandCopiedBody"));
+    } catch {
+      // The clipboard needs a secure context; selecting the text lets the user
+      // copy it themselves rather than leaving them with nothing.
+      const range = document.createRange();
+      range.selectNodeContents(installCommandTextEl);
+      const selection = window.getSelection();
+      selection.removeAllRanges();
+      selection.addRange(range);
+      toast("error", t("ollama.commandCopyFailed"), t("ollama.commandCopyFailedBody"));
+    }
+  });
+}
+
 /** Bind the Ollama tab controls. */
 export function initOllamaPanel() {
   refreshStatusBtn.addEventListener("click", () => loadOllamaStatus());
   bindStart();
   bindStop();
   bindInstallForm();
+  bindCopyInstallCommand();
 }
